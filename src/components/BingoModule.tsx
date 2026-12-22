@@ -1,7 +1,7 @@
 import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr'
 import { useEffect, useRef, useState } from 'react'
 import { API_BASE_URL, api } from '../api'
-import type { Carton, Premio } from '../types'
+import type { Carton, Premio, PremioAsignado } from '../types'
 
 interface Card {
   playerId: number
@@ -47,7 +47,7 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   const [claim, setClaim] = useState<'linea' | 'bingo' | null>(null)
   const [confirmedPlayerIds, setConfirmedPlayerIds] = useState<number[]>([])
   const [selectedPrize, setSelectedPrize] = useState('')
-  const [assignments, setAssignments] = useState<Record<number, string>>({})
+  const [assignments, setAssignments] = useState<PremioAsignado[]>([])
   const [message, setMessage] = useState('')
   const [isPresenter, setIsPresenter] = useState(false)
   const connectionRef = useRef<HubConnection | null>(null)
@@ -95,6 +95,8 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       }])
       const prizesResponse = await api.get<Premio[]>('/api/Premios/obtener-premios')
       if (prizesResponse.success) setPremios([...(prizesResponse.data ?? [])].sort((a, b) => a.orden - b.orden))
+      const assignmentsResponse = await api.get<PremioAsignado[]>('/api/PremiosAsignados/obtener')
+      if (assignmentsResponse.success) setAssignments(assignmentsResponse.data ?? [])
     })()
   }, [carton, playerName])
 
@@ -143,10 +145,24 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
     }
   }
 
-  const assignPrize = (playerId: number) => {
-    if (!selectedPrize) return
-    setAssignments((current) => ({ ...current, [playerId]: selectedPrize }))
+  const assignPrize = async (playerId: number) => {
+    if (!selectedPrize || !claim) return
+    const response = await api.post<PremioAsignado>('/api/PremiosAsignados/asignar', {
+      jugadorId: playerId,
+      premioId: Number(selectedPrize),
+      tipoLogro: claim,
+    })
+    if (!response.success || !response.data) {
+      setMessage(response.message)
+      return
+    }
+    setAssignments((current) => [...current, response.data!])
+    setSelectedPrize('')
+    setMessage(`Premio asignado a ${response.data.jugadorNombre}.`)
   }
+
+  const assignedPrizeIds = new Set(assignments.map((assignment) => assignment.premioId))
+  const availablePrizes = premios.filter((prize) => !assignedPrizeIds.has(prize.id))
 
   return (
     <section className="bingo-layout">
@@ -181,8 +197,8 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
             <div className="prize-assignment">
               <select value={selectedPrize} onChange={(event) => setSelectedPrize(event.target.value)}>
                 <option value="">Selecciona premio</option>
-                {premios.map((prize) => (
-                  <option key={prize.id} value={`${prize.nombre} — donado por ${prize.donadoPor}`}>
+                {availablePrizes.map((prize) => (
+                  <option key={prize.id} value={prize.id}>
                     {prize.orden}. {prize.nombre} — donado por {prize.donadoPor}
                   </option>
                 ))}
@@ -210,12 +226,38 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
                 ))}
               </div>
               {claim && confirmedPlayerIds.includes(card.playerId) && (
-                <button className="assign-button" onClick={() => assignPrize(card.playerId)} disabled={!selectedPrize}>
-                  Asignar premio {assignments[card.playerId] ? `: ${assignments[card.playerId]}` : ''}
+                <button className="assign-button" onClick={() => void assignPrize(card.playerId)} disabled={!selectedPrize}>
+                  Asignar premio
                 </button>
               )}
             </article>
           ))}
+        </div>
+
+        <div className="panel prize-table-panel">
+          <h3>Premios asignados</h3>
+          {assignments.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jugador</th>
+                    <th>Premio</th>
+                    <th>Logro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {assignments.map((assignment) => (
+                    <tr key={assignment.id}>
+                      <td>{assignment.jugadorNombre}</td>
+                      <td>{assignment.premioNombre}</td>
+                      <td>{assignment.tipoLogro === 'bingo' ? 'Bingo' : 'Línea'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p>No hay premios asignados.</p>}
         </div>
       </div>
     </section>

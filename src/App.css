@@ -83,6 +83,11 @@ main { padding: 28px clamp(14px, 4vw, 64px) 48px; }
 .bingo-grid button.marked { background: linear-gradient(145deg, #ef4b92, #ff7a59); border-color: #ffb184; transform: scale(.94); box-shadow: 0 0 18px rgba(239,75,146,.45); }
 .assign-button { width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 9px; background: #ffcf58; color: #151726; font-weight: 800; }
 
+.prize-table-panel { margin-top: 18px; padding: 18px; }
+.prize-table-panel h3 { margin: 0 0 12px; }
+.prize-table-panel table { width: 100%; border-collapse: collapse; }
+.prize-table-panel th, .prize-table-panel td { padding: 10px; border-bottom: 1px solid #414767; text-align: left; }
+
 .module { max-width: 1100px; margin: 0 auto; }
 .module-heading { margin-bottom: 18px; }
 .module-heading h2 { margin: 0; font-size: 32px; }

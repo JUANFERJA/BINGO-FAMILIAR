@@ -11,6 +11,16 @@ export interface Premio {
   donadoPor: string
 }
 
+export interface PremioAsignado {
+  id: number
+  jugadorId: number
+  jugadorNombre: string
+  premioId: number
+  premioNombre: string
+  tipoLogro: string
+  fechaAsignacion: string
+}
+
 export interface Carton {
   id: number
   nombre: string
