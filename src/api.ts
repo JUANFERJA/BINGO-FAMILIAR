@@ -1,9 +1,8 @@
 import type { ResponseDto } from './types'
 
-const API_BASE_URL = import.meta.env.DEV
-  ? ((import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-    'http://localhost:5073')
-  : ''
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  'https://apibingofamiliar.runasp.net'
 
 async function request<T>(
   path: string,

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr'
+import { useEffect, useRef, useState } from 'react'
+import { API_BASE_URL, api } from '../api'
 import type { Carton, Premio } from '../types'
 
 interface Card {
@@ -48,6 +49,40 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   const [selectedPrize, setSelectedPrize] = useState('')
   const [assignments, setAssignments] = useState<Record<number, string>>({})
   const [message, setMessage] = useState('')
+  const [isPresenter, setIsPresenter] = useState(false)
+  const connectionRef = useRef<HubConnection | null>(null)
+
+  useEffect(() => {
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${API_BASE_URL}/api/notificationHub`, {
+        accessTokenFactory: () => localStorage.getItem('bingo-token') ?? '',
+      })
+      .withAutomaticReconnect()
+      .build()
+
+    connectionRef.current = connection
+
+    connection.on('GameState', (numbers: number[], current: number | null) => {
+      setCalled(numbers)
+      setCurrentNumber(current)
+    })
+    connection.on('NumberCalled', (number: number) => {
+      setCalled((current) => current.includes(number) ? current : [...current, number])
+      setCurrentNumber(number)
+    })
+    connection.on('PresenterChanged', (presenterConnectionId: string | null) => {
+      setIsPresenter(presenterConnectionId === connection.connectionId)
+    })
+
+    void connection.start().catch(() => {
+      setMessage('No se pudo conectar al servicio de sincronización.')
+    })
+
+    return () => {
+      connectionRef.current = null
+      void connection.stop()
+    }
+  }, [])
 
   useEffect(() => {
     void (async () => {
@@ -70,8 +105,9 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       return
     }
     const number = randomItem(available)
-    setCalled((current) => [...current, number])
-    setCurrentNumber(number)
+    void connectionRef.current?.invoke('CallNumber', number).catch(() => {
+      setMessage('No se pudo enviar el número cantado.')
+    })
   }
 
   const toggleMark = (cardIndex: number, number: number) => {
@@ -121,7 +157,9 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
           <span>Último número</span>
           <strong>{currentNumber ?? '--'}</strong>
         </div>
-        <button className="draw-button" onClick={drawNumber}>Cantar número</button>
+        <button className="draw-button" onClick={drawNumber} disabled={!isPresenter}>
+          {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
+        </button>
         <div className="called-list">
           <span>Cantados</span>
           <div>{called.map((number) => <b key={number}>{number}</b>)}</div>
