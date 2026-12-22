@@ -125,6 +125,8 @@ th { color: #9da8c9; font-size: 12px; text-transform: uppercase; letter-spacing:
 .selection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; }
 .card-choice { min-height: 230px; display: grid; gap: 8px; place-content: center; border: 1px solid #545d88; border-radius: 18px;
   background: linear-gradient(145deg, #25294a, #171a36); color: white; box-shadow: 0 16px 38px rgba(0,0,0,.25); }
+.card-choice-unavailable { position: relative; opacity: .45; filter: grayscale(.7); cursor: not-allowed; }
+.card-choice-x { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 900; color: #ff6b7a; text-shadow: 0 3px 12px #000; pointer-events: none; }
 .card-choice:hover { border-color: #8c7cff; transform: translateY(-3px); }
 .card-choice small { color: #73e6a5; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
 .card-choice-grid { display: grid; grid-template-columns: repeat(5, 30px); gap: 4px; justify-content: center; }

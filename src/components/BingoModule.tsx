@@ -182,6 +182,14 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
 
   const assignPrize = async (playerId: number) => {
     if (!selectedPrize || !claim) return
+    if (assignments.some((assignment) =>
+      assignment.tipoLogro.toLowerCase() === claim.toLowerCase()))
+    {
+      setMessage(claim === 'linea'
+        ? 'Ya se asignó el único premio disponible para línea.'
+        : 'Ya se asignó el premio de bingo.')
+      return
+    }
     const response = await api.post<PremioAsignado>('/api/PremiosAsignados/asignar', {
       jugadorId: playerId,
       premioId: Number(selectedPrize),
@@ -193,7 +201,20 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
     }
     setAssignments((current) => [...current, response.data!])
     setSelectedPrize('')
+    setClaim(null)
+    setConfirmedPlayerIds([])
     setMessage(`Premio asignado a ${response.data.jugadorNombre}.`)
+  }
+
+  const resetCartones = async () => {
+    const response = await api.post<boolean>('/api/Cartones/liberar-todos', {})
+    setMessage(response.success ? 'Todos los cartones fueron reiniciados.' : response.message)
+  }
+
+  const finishAndNotify = async () => {
+    if (!window.confirm('¿Finalizar el juego y enviar los correos a los ganadores?')) return
+    const response = await api.post<boolean>('/api/Notificaciones/finalizar-juego', {})
+    setMessage(response.message)
   }
 
   const assignedPrizeIds = new Set(assignments.map((assignment) => assignment.premioId))
@@ -211,6 +232,14 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
         <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
           {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
         </button>
+        <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
+          Reiniciar cartones
+        </button>
+        {isPresenter && (
+          <button className="secondary-button" type="button" onClick={() => void finishAndNotify()}>
+            Finalizar juego y notificar ganadores
+          </button>
+        )}
         <div className="called-list">
           <span>Cantados</span>
           <div>{called.map((number) => <b key={number}>{number}</b>)}</div>

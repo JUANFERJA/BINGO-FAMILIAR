@@ -38,8 +38,18 @@ function App() {
   const [section, setSection] = useState<Section>('game')
 
   const loadAvailable = async () => {
-    const response = await api.get<Carton[]>('/api/Cartones/disponibles')
+    const response = await api.get<Carton[]>('/api/Cartones')
     if (response.success) setAvailable(response.data ?? [])
+  }
+
+  const resetCartones = async () => {
+    const response = await api.post<boolean>('/api/Cartones/liberar-todos', {})
+    if (response.success) {
+      setLoginError('')
+      await loadAvailable()
+    } else {
+      setLoginError(response.message)
+    }
   }
 
   const login = async (event: React.FormEvent) => {
@@ -156,15 +166,24 @@ function App() {
           <p>Los cartones seleccionados dejan de estar disponibles para otros jugadores.</p>
           {loginError && <p className="feedback error">{loginError}</p>}
           <div className="selection-grid">
+            <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
+              Reiniciar todos los cartones
+            </button>
             {available.map((carton) => (
-              <button className="card-choice" key={carton.id} onClick={() => void reserve(carton)}>
+                <button
+                  className={`card-choice ${!carton.disponible ? 'card-choice-unavailable' : ''}`}
+                  key={carton.id}
+                  onClick={() => void reserve(carton)}
+                  disabled={!carton.disponible}
+                >
                 <strong>{carton.nombre}</strong>
                 <div className="card-choice-grid" aria-label={`Números de ${carton.nombre}`}>
                   {cartonNumbers(carton).slice(0, 25).map((number, index) => (
                     <span key={`${carton.id}-${index}`}>{number}</span>
                   ))}
                 </div>
-                <small>Disponible</small>
+                  {!carton.disponible && <span className="card-choice-x" aria-hidden="true">×</span>}
+                  <small>{carton.disponible ? 'Disponible' : 'Seleccionado'}</small>
               </button>
             ))}
             {!available.length && <p>No hay cartones disponibles.</p>}
