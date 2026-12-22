@@ -1,5 +1,5 @@
 import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_BASE_URL, api } from '../api'
 import type { Carton, Premio, PremioAsignado } from '../types'
 
@@ -50,7 +50,61 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   const [assignments, setAssignments] = useState<PremioAsignado[]>([])
   const [message, setMessage] = useState('')
   const [isPresenter, setIsPresenter] = useState(false)
+  const [isDrawing, setIsDrawing] = useState(false)
+  const [spinningNumber, setSpinningNumber] = useState<number | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const soundEnabledRef = useRef(true)
   const connectionRef = useRef<HubConnection | null>(null)
+  const spinIntervalRef = useRef<number | null>(null)
+  const spinTimeoutRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled
+  }, [soundEnabled])
+
+  const playBingoJingle = useCallback(() => {
+    if (!soundEnabledRef.current) return
+    const AudioContextClass = window.AudioContext
+    if (!AudioContextClass) return
+
+    const context = new AudioContextClass()
+    const frequencies = [523.25, 587.33, 659.25, 698.46, 783.99]
+    const starts = [0, 0.16, 0.32, 0.48, 0.64]
+    starts.forEach((start, index) => {
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.type = 'triangle'
+      oscillator.frequency.value = frequencies[index]
+      gain.gain.setValueAtTime(0.0001, context.currentTime + start)
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + start + 0.13)
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start(context.currentTime + start)
+      oscillator.stop(context.currentTime + start + 0.14)
+    })
+    window.setTimeout(() => void context.close(), 1100)
+  }, [])
+
+  const animateCalledNumber = useCallback((number: number) => {
+    if (spinIntervalRef.current !== null) window.clearInterval(spinIntervalRef.current)
+    if (spinTimeoutRef.current !== null) window.clearTimeout(spinTimeoutRef.current)
+
+    setIsDrawing(true)
+    spinIntervalRef.current = window.setInterval(() => {
+      setSpinningNumber(Math.floor(Math.random() * 75) + 1)
+    }, 70)
+
+    spinTimeoutRef.current = window.setTimeout(() => {
+      if (spinIntervalRef.current !== null) window.clearInterval(spinIntervalRef.current)
+      spinIntervalRef.current = null
+      setSpinningNumber(null)
+      setCurrentNumber(number)
+      setCalled((current) => current.includes(number) ? current : [...current, number])
+      setIsDrawing(false)
+      playBingoJingle()
+    }, 1700)
+  }, [playBingoJingle])
 
   useEffect(() => {
     const connection = new HubConnectionBuilder()
@@ -67,8 +121,7 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       setCurrentNumber(current)
     })
     connection.on('NumberCalled', (number: number) => {
-      setCalled((current) => current.includes(number) ? current : [...current, number])
-      setCurrentNumber(number)
+      animateCalledNumber(number)
     })
     connection.on('PresenterChanged', (presenterConnectionId: string | null) => {
       setIsPresenter(presenterConnectionId === connection.connectionId)
@@ -80,9 +133,11 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
 
     return () => {
       connectionRef.current = null
+      if (spinIntervalRef.current !== null) window.clearInterval(spinIntervalRef.current)
+      if (spinTimeoutRef.current !== null) window.clearTimeout(spinTimeoutRef.current)
       void connection.stop()
     }
-  }, [])
+  }, [animateCalledNumber])
 
   useEffect(() => {
     void (async () => {
@@ -102,7 +157,7 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
 
   const drawNumber = () => {
     const available = Array.from({ length: 75 }, (_, index) => index + 1).filter((number) => !called.includes(number))
-    if (!available.length) {
+    if (!available.length || isDrawing) {
       setMessage('Ya se cantaron todos los números.')
       return
     }
@@ -169,12 +224,18 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       <aside className="game-console panel">
         <p className="eyebrow">Mesa principal</p>
         <h2>Control de partida</h2>
-        <div className="drawn-number" aria-live="polite">
+        <div className={`drawn-number bolillero ${isDrawing ? 'is-drawing' : ''}`} aria-live="polite">
           <span>Último número</span>
-          <strong>{currentNumber ?? '--'}</strong>
+          <div className="bolillero-cage" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i />
+            <strong>{isDrawing ? (spinningNumber ?? '--') : (currentNumber ?? '--')}</strong>
+          </div>
         </div>
-        <button className="draw-button" onClick={drawNumber} disabled={!isPresenter}>
+        <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
           {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
+        </button>
+        <button className="sound-button" type="button" onClick={() => setSoundEnabled((current) => !current)}>
+          {soundEnabled ? '♪ Sonido activado' : '♪ Sonido apagado'}
         </button>
         <div className="called-list">
           <span>Cantados</span>
