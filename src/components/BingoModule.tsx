@@ -52,45 +52,18 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   const [isPresenter, setIsPresenter] = useState(false)
   const [isDrawing, setIsDrawing] = useState(false)
   const [spinningNumber, setSpinningNumber] = useState<number | null>(null)
-  const [soundEnabled, setSoundEnabled] = useState(true)
-  const soundEnabledRef = useRef(true)
   const connectionRef = useRef<HubConnection | null>(null)
   const spinIntervalRef = useRef<number | null>(null)
   const spinTimeoutRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    soundEnabledRef.current = soundEnabled
-  }, [soundEnabled])
-
-  const playBingoJingle = useCallback(() => {
-    if (!soundEnabledRef.current) return
-    const AudioContextClass = window.AudioContext
-    if (!AudioContextClass) return
-
-    const context = new AudioContextClass()
-    const frequencies = [523.25, 587.33, 659.25, 698.46, 783.99]
-    const starts = [0, 0.16, 0.32, 0.48, 0.64]
-    starts.forEach((start, index) => {
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      oscillator.type = 'triangle'
-      oscillator.frequency.value = frequencies[index]
-      gain.gain.setValueAtTime(0.0001, context.currentTime + start)
-      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + start + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + start + 0.13)
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.start(context.currentTime + start)
-      oscillator.stop(context.currentTime + start + 0.14)
-    })
-    window.setTimeout(() => void context.close(), 1100)
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-        const chant = new SpeechSynthesisUtterance('B I N G O. Bingo was his name-o!')
-        chant.lang = 'en-US'
-        chant.rate = 0.85
-        window.setTimeout(() => window.speechSynthesis.speak(chant), 850)
-      }
+  const announceNumber = useCallback((number: number) => {
+    if (!('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const letter = columns.find((column) => number >= column.start && number <= column.end)?.letter ?? ''
+    const announcement = new SpeechSynthesisUtterance(`${letter} ${number}`)
+    announcement.lang = 'es-ES'
+    announcement.rate = 0.85
+    window.speechSynthesis.speak(announcement)
   }, [])
 
   const animateCalledNumber = useCallback((number: number) => {
@@ -109,9 +82,9 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       setCurrentNumber(number)
       setCalled((current) => current.includes(number) ? current : [...current, number])
       setIsDrawing(false)
-      playBingoJingle()
+      announceNumber(number)
     }, 1700)
-  }, [playBingoJingle])
+  }, [announceNumber])
 
   useEffect(() => {
     const connection = new HubConnectionBuilder()
@@ -231,18 +204,12 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       <aside className="game-console panel">
         <p className="eyebrow">Mesa principal</p>
         <h2>Control de partida</h2>
-        <div className={`drawn-number bolillero ${isDrawing ? 'is-drawing' : ''}`} aria-live="polite">
+        <div className={`drawn-number number-draw ${isDrawing ? 'is-drawing' : ''}`} aria-live="polite">
           <span>Último número</span>
-          <div className="bolillero-cage" aria-hidden="true">
-            <i /><i /><i /><i /><i /><i />
-            <strong>{isDrawing ? (spinningNumber ?? '--') : (currentNumber ?? '--')}</strong>
-          </div>
+          <strong>{isDrawing ? (spinningNumber ?? '--') : (currentNumber ?? '--')}</strong>
         </div>
         <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
           {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
-        </button>
-        <button className="sound-button" type="button" onClick={() => setSoundEnabled((current) => !current)}>
-          {soundEnabled ? '♪ Sonido activado' : '♪ Sonido apagado'}
         </button>
         <div className="called-list">
           <span>Cantados</span>
