@@ -123,6 +123,13 @@ th { color: #9da8c9; font-size: 12px; text-transform: uppercase; letter-spacing:
 .selection-screen { max-width: 1000px; margin: 0 auto; }
 .selection-screen h2 { margin: 4px 0; font-size: 38px; }
 .selection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; }
+.selection-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.donate-gift-button { border: 0; border-radius: 14px; padding: 12px 18px; color: #351400; font-weight: 900;
+  background: linear-gradient(135deg,#ffd96a,#ff9f43); box-shadow: 0 10px 24px rgba(255,159,67,.34); animation: gift-glow 1.8s ease-in-out infinite alternate; }
+@keyframes gift-glow { from { transform: scale(1); } to { transform: scale(1.035); box-shadow: 0 12px 30px rgba(255,207,88,.48); } }
+.donation-panel { max-width: 520px; margin-top: 16px; padding: 20px; }
+.donation-panel form { display: grid; gap: 12px; }
+.donation-panel label { display: grid; gap: 6px; color: #aeb6d3; }
 .card-choice { min-height: 230px; display: grid; gap: 8px; place-content: center; border: 1px solid #545d88; border-radius: 18px;
   background: linear-gradient(145deg, #25294a, #171a36); color: white; box-shadow: 0 16px 38px rgba(0,0,0,.25); }
 .card-choice-unavailable { position: relative; opacity: .45; filter: grayscale(.7); cursor: not-allowed; }

@@ -37,9 +37,10 @@ function hasLine(card: Card) {
 interface BingoModuleProps {
   carton: Carton
   playerName: string
+  isPresenter: boolean
 }
 
-export function BingoModule({ carton, playerName }: BingoModuleProps) {
+export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProps) {
   const [premios, setPremios] = useState<Premio[]>([])
   const [cards, setCards] = useState<Card[]>([])
   const [called, setCalled] = useState<number[]>([])
@@ -49,7 +50,6 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   const [selectedPrize, setSelectedPrize] = useState('')
   const [assignments, setAssignments] = useState<PremioAsignado[]>([])
   const [message, setMessage] = useState('')
-  const [isPresenter, setIsPresenter] = useState(false)
   const [isDrawing, setIsDrawing] = useState(false)
   const [spinningNumber, setSpinningNumber] = useState<number | null>(null)
   const connectionRef = useRef<HubConnection | null>(null)
@@ -103,10 +103,6 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
     connection.on('NumberCalled', (number: number) => {
       animateCalledNumber(number)
     })
-    connection.on('PresenterChanged', (presenterConnectionId: string | null) => {
-      setIsPresenter(presenterConnectionId === connection.connectionId)
-    })
-
     void connection.start().catch(() => {
       setMessage('No se pudo conectar al servicio de sincronización.')
     })
@@ -207,8 +203,22 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
   }
 
   const resetCartones = async () => {
-    const response = await api.post<boolean>('/api/Cartones/liberar-todos', {})
-    setMessage(response.success ? 'Todos los cartones fueron reiniciados.' : response.message)
+    try {
+      await connectionRef.current?.invoke('ResetCartones')
+      setMessage('Todos los cartones fueron reiniciados.')
+    } catch {
+      setMessage('Solo el presentador puede reiniciar los cartones.')
+    }
+  }
+
+  const resetPremios = async () => {
+    try {
+      await connectionRef.current?.invoke('ResetPremios')
+      setAssignments([])
+      setMessage('Los premios asignados fueron reiniciados.')
+    } catch {
+      setMessage('Solo el presentador puede reiniciar los premios.')
+    }
   }
 
   const finishAndNotify = async () => {
@@ -232,13 +242,18 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
         <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
           {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
         </button>
-        <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
-          Reiniciar cartones
-        </button>
         {isPresenter && (
-          <button className="secondary-button" type="button" onClick={() => void finishAndNotify()}>
-            Finalizar juego y notificar ganadores
-          </button>
+          <>
+            <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
+              Reiniciar cartones
+            </button>
+            <button className="secondary-button" type="button" onClick={() => void resetPremios()}>
+              Reiniciar premios
+            </button>
+            <button className="secondary-button" type="button" onClick={() => void finishAndNotify()}>
+              Finalizar juego y notificar ganadores
+            </button>
+          </>
         )}
         <div className="called-list">
           <span>Cantados</span>
