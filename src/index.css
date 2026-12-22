@@ -1,0 +1,22 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #eef3ff;
+  background: #070918;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(90, 69, 255, .22), transparent 28rem),
+    radial-gradient(circle at 85% 70%, rgba(255, 48, 141, .15), transparent 30rem),
+    #070918;
+}
+
+button, input, select { font: inherit; }
+button { cursor: pointer; }

@@ -1,0 +1,191 @@
+.app-shell { min-height: 100vh; }
+
+.family-header {
+  min-height: 92px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px clamp(18px, 4vw, 64px);
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  background: rgba(7,9,24,.82);
+  backdrop-filter: blur(18px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.family-mark {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #8c7cff;
+  border-radius: 18px;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: -2px;
+  box-shadow: 0 0 28px rgba(140,124,255,.35);
+  transform: rotate(-3deg);
+}
+
+.family-header p { margin: 0; color: #9ea9c9; font-size: 12px; text-transform: uppercase; letter-spacing: .22em; }
+.family-header h1 { margin: 2px 0 0; font-size: clamp(20px, 3vw, 31px); letter-spacing: .03em; }
+.family-header nav { display: flex; gap: 6px; background: #11142a; padding: 5px; border-radius: 14px; }
+.family-header nav button {
+  border: 0; color: #9fa8c7; background: transparent; padding: 10px 14px; border-radius: 10px;
+}
+.family-header nav button.active { color: white; background: linear-gradient(135deg, #6757ed, #9b42dc); box-shadow: 0 8px 24px rgba(103,87,237,.35); }
+
+main { padding: 28px clamp(14px, 4vw, 64px) 48px; }
+.eyebrow { margin: 0 0 5px; color: #8c7cff; text-transform: uppercase; letter-spacing: .18em; font-size: 11px; font-weight: 800; }
+.panel { background: rgba(18,21,43,.92); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.22); }
+
+.bingo-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+.game-console { padding: 22px; align-self: start; }
+.game-console h2 { margin: 0 0 18px; }
+.player-picker { display: grid; gap: 8px; max-height: 180px; overflow: auto; margin-bottom: 14px; }
+.player-picker label { display: flex; gap: 8px; align-items: center; color: #cad1e8; }
+.full { width: 100%; }
+.primary-button, .draw-button {
+  border: 0; border-radius: 12px; color: white; padding: 11px 16px; font-weight: 800;
+  background: linear-gradient(135deg, #6757ed, #9b42dc);
+  box-shadow: 0 10px 26px rgba(103,87,237,.28);
+}
+.secondary-button { border: 1px solid #4b526e; background: transparent; color: #dfe4f7; border-radius: 12px; padding: 10px 14px; }
+
+.drawn-number {
+  margin: 18px 0 12px; min-height: 124px; display: grid; place-items: center; border-radius: 18px;
+  background: linear-gradient(145deg, #202449, #12152d); border: 1px solid #343963;
+}
+.drawn-number span { color: #9da8c9; font-size: 12px; }
+.drawn-number strong { font-size: 58px; line-height: .7; color: #ffcf58; text-shadow: 0 0 20px rgba(255,207,88,.4); }
+.draw-button { width: 100%; background: linear-gradient(135deg, #ef4b92, #ff7a59); }
+.called-list { margin-top: 16px; color: #9da8c9; font-size: 12px; }
+.called-list div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.called-list b { width: 27px; height: 27px; display: grid; place-items: center; background: #25294a; color: white; border-radius: 50%; }
+.claim-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.claim-actions button { border: 1px solid #5e6688; background: #171a36; color: white; border-radius: 10px; padding: 9px 5px; }
+
+.cards-area { min-width: 0; }
+.cards-heading { min-height: 52px; display: flex; justify-content: space-between; align-items: end; margin-bottom: 14px; }
+.cards-heading h2 { margin: 0; }
+.cards-heading select, .form-panel input { background: #0d1023; color: white; border: 1px solid #414767; border-radius: 10px; padding: 10px; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.bingo-card { background: rgba(18,21,43,.94); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; padding: 16px; }
+.bingo-card h3 { margin: 0 0 12px; }
+.bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bingo-grid b { text-align: center; color: #ffcf58; font-size: 20px; }
+.bingo-grid button {
+  aspect-ratio: 1; border: 1px solid #414767; border-radius: 10px; background: #25294a; color: white; font-weight: 800;
+}
+.bingo-grid button:disabled { opacity: .38; cursor: not-allowed; }
+.bingo-grid button.marked { background: linear-gradient(145deg, #ef4b92, #ff7a59); border-color: #ffb184; transform: scale(.94); box-shadow: 0 0 18px rgba(239,75,146,.45); }
+.assign-button { width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 9px; background: #ffcf58; color: #151726; font-weight: 800; }
+
+.module { max-width: 1100px; margin: 0 auto; }
+.module-heading { margin-bottom: 18px; }
+.module-heading h2 { margin: 0; font-size: 32px; }
+.maintenance-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+.form-panel { padding: 22px; display: grid; gap: 14px; align-content: start; }
+.form-panel h3 { margin: 0; }
+.form-panel label { display: grid; gap: 7px; color: #aeb6d3; font-size: 13px; }
+.form-actions { display: flex; gap: 8px; }
+.table-panel { padding: 12px; overflow: hidden; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+th { color: #9da8c9; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.text-button { border: 0; background: transparent; color: #8c7cff; padding: 5px; }
+.text-button.danger { color: #ff7897; }
+.feedback { color: #ffc6dc; font-size: 13px; }
+.feedback.error { color: #ff879c; }
+
+.login-screen { min-height: 100vh; display: grid; place-items: center; }
+.login-panel {
+  width: min(420px, calc(100% - 32px)); display: grid; justify-items: center; gap: 14px;
+  padding: 38px; background: rgba(18,21,43,.96); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 24px; box-shadow: 0 30px 90px rgba(0,0,0,.45);
+}
+.login-panel h1 { margin: 0; }
+.login-panel label { width: 100%; display: grid; gap: 7px; color: #aeb6d3; }
+.login-panel input { background: #0d1023; color: white; border: 1px solid #414767; border-radius: 10px; padding: 12px; }
+.login-panel .primary-button { width: 100%; }
+.selection-screen { max-width: 1000px; margin: 0 auto; }
+.selection-screen h2 { margin: 4px 0; font-size: 38px; }
+.selection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; }
+.card-choice { min-height: 230px; display: grid; gap: 8px; place-content: center; border: 1px solid #545d88; border-radius: 18px;
+  background: linear-gradient(145deg, #25294a, #171a36); color: white; box-shadow: 0 16px 38px rgba(0,0,0,.25); }
+.card-choice:hover { border-color: #8c7cff; transform: translateY(-3px); }
+.card-choice small { color: #73e6a5; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
+.card-choice-grid { display: grid; grid-template-columns: repeat(5, 30px); gap: 4px; justify-content: center; }
+.card-choice-grid span {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px;
+  background: #0d1023; border: 1px solid #414767; color: #eef3ff; font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .family-header { grid-template-columns: auto 1fr; }
+  .family-header nav { grid-column: 1 / -1; overflow-x: auto; }
+  .bingo-layout { grid-template-columns: 1fr; }
+  .maintenance-grid { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 901px) {
+  main:has(.bingo-layout) {
+    height: calc(100vh - 92px);
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .bingo-layout {
+    height: 100%;
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  }
+
+  .game-console {
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .cards-area {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .cards-heading { margin-bottom: 8px; }
+
+  .cards-grid {
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+
+  .bingo-card {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .bingo-card h3 { margin-bottom: 8px; }
+
+  .bingo-grid {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+
+  .bingo-grid button {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  main { padding-inline: 10px; }
+  .family-header { padding-inline: 12px; }
+  .family-mark { width: 48px; height: 48px; }
+  .family-header nav button { padding-inline: 10px; }
+}

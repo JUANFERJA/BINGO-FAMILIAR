@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api'
+import type { Carton, Premio } from '../types'
+
+interface Card {
+  playerId: number
+  playerName: string
+  numbers: number[][]
+  marked: number[]
+}
+
+const columns = [
+  { letter: 'B', start: 1, end: 15 },
+  { letter: 'I', start: 16, end: 30 },
+  { letter: 'N', start: 31, end: 45 },
+  { letter: 'G', start: 46, end: 60 },
+  { letter: 'O', start: 61, end: 75 },
+]
+
+function randomItem(items: number[]) {
+  return items[Math.floor(Math.random() * items.length)]
+}
+
+function hasLine(card: Card) {
+  for (let row = 0; row < 5; row += 1) {
+    if (card.numbers[row].every((number) => card.marked.includes(number))) return true
+  }
+  for (let column = 0; column < 5; column += 1) {
+    if (card.numbers.every((row) => card.marked.includes(row[column]))) return true
+  }
+  if (card.numbers.every((row, index) => card.marked.includes(row[index]))) return true
+  if (card.numbers.every((row, index) => card.marked.includes(row[4 - index]))) return true
+  return false
+}
+
+interface BingoModuleProps {
+  carton: Carton
+  playerName: string
+}
+
+export function BingoModule({ carton, playerName }: BingoModuleProps) {
+  const [premios, setPremios] = useState<Premio[]>([])
+  const [cards, setCards] = useState<Card[]>([])
+  const [called, setCalled] = useState<number[]>([])
+  const [currentNumber, setCurrentNumber] = useState<number | null>(null)
+  const [claim, setClaim] = useState<'linea' | 'bingo' | null>(null)
+  const [confirmedPlayerIds, setConfirmedPlayerIds] = useState<number[]>([])
+  const [selectedPrize, setSelectedPrize] = useState('')
+  const [assignments, setAssignments] = useState<Record<number, string>>({})
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    void (async () => {
+      const numbers = JSON.parse(carton.numerosJson) as number[]
+      setCards([{
+        playerId: carton.jugadorId ?? 0,
+        playerName,
+        numbers: Array.from({ length: 5 }, (_, row) => numbers.slice(row * 5, row * 5 + 5)),
+        marked: [],
+      }])
+      const prizesResponse = await api.get<Premio[]>('/api/Premios/obtener-premios')
+      if (prizesResponse.success) setPremios([...(prizesResponse.data ?? [])].sort((a, b) => a.orden - b.orden))
+    })()
+  }, [carton, playerName])
+
+  const drawNumber = () => {
+    const available = Array.from({ length: 75 }, (_, index) => index + 1).filter((number) => !called.includes(number))
+    if (!available.length) {
+      setMessage('Ya se cantaron todos los números.')
+      return
+    }
+    const number = randomItem(available)
+    setCalled((current) => [...current, number])
+    setCurrentNumber(number)
+  }
+
+  const toggleMark = (cardIndex: number, number: number) => {
+    if (!called.includes(number)) {
+      setMessage('Solo puedes marcar números que ya hayan sido cantados.')
+      return
+    }
+    setCards((current) => current.map((card, index) => {
+      if (index !== cardIndex) return card
+      return {
+        ...card,
+        marked: card.marked.includes(number)
+          ? card.marked.filter((markedNumber) => markedNumber !== number)
+          : [...card.marked, number],
+      }
+    }))
+  }
+
+  const verify = (type: 'linea' | 'bingo') => {
+    const winners = cards.filter((card) =>
+      type === 'bingo'
+        ? card.numbers.flat().every((number) => card.marked.includes(number))
+        : hasLine(card),
+    )
+    if (winners.length) {
+      setClaim(type)
+      setConfirmedPlayerIds(winners.map((card) => card.playerId))
+      setMessage(`${type === 'bingo' ? 'Bingo' : 'Línea'} confirmado por el sistema.`)
+    } else {
+      setClaim(null)
+      setConfirmedPlayerIds([])
+      setMessage(`${type === 'bingo' ? 'Bingo' : 'Línea'} no confirmado. El cartón no cumple el patrón.`)
+    }
+  }
+
+  const assignPrize = (playerId: number) => {
+    if (!selectedPrize) return
+    setAssignments((current) => ({ ...current, [playerId]: selectedPrize }))
+  }
+
+  return (
+    <section className="bingo-layout">
+      <aside className="game-console panel">
+        <p className="eyebrow">Mesa principal</p>
+        <h2>Control de partida</h2>
+        <div className="drawn-number" aria-live="polite">
+          <span>Último número</span>
+          <strong>{currentNumber ?? '--'}</strong>
+        </div>
+        <button className="draw-button" onClick={drawNumber}>Cantar número</button>
+        <div className="called-list">
+          <span>Cantados</span>
+          <div>{called.map((number) => <b key={number}>{number}</b>)}</div>
+        </div>
+        <div className="claim-actions">
+          <button onClick={() => verify('linea')}>Cantar línea</button>
+          <button onClick={() => verify('bingo')}>Cantar bingo</button>
+        </div>
+        {message && <p className="feedback">{message}</p>}
+      </aside>
+
+      <div className="cards-area">
+        <div className="cards-heading">
+          <div>
+            <p className="eyebrow">Cartones activos</p>
+            <h2>Jacome Castro</h2>
+          </div>
+          {claim && confirmedPlayerIds.length > 0 && (
+            <div className="prize-assignment">
+              <select value={selectedPrize} onChange={(event) => setSelectedPrize(event.target.value)}>
+                <option value="">Selecciona premio</option>
+                {premios.map((prize) => (
+                  <option key={prize.id} value={`${prize.nombre} — donado por ${prize.donadoPor}`}>
+                    {prize.orden}. {prize.nombre} — donado por {prize.donadoPor}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="cards-grid">
+          {cards.map((card, cardIndex) => (
+            <article className="bingo-card" key={card.playerId}>
+              <h3>{card.playerName}</h3>
+              <div className="bingo-grid">
+                {columns.map((column) => <b key={column.letter}>{column.letter}</b>)}
+                {card.numbers.flat().map((number) => (
+                  <button
+                    key={number}
+                    className={card.marked.includes(number) ? 'marked' : ''}
+                    onClick={() => toggleMark(cardIndex, number)}
+                    disabled={!called.includes(number)}
+                    title={called.includes(number) ? 'Marcar número' : 'Número aún no cantado'}
+                  >
+                    {number}
+                  </button>
+                ))}
+              </div>
+              {claim && confirmedPlayerIds.includes(card.playerId) && (
+                <button className="assign-button" onClick={() => assignPrize(card.playerId)} disabled={!selectedPrize}>
+                  Asignar premio {assignments[card.playerId] ? `: ${assignments[card.playerId]}` : ''}
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
