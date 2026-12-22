@@ -28,7 +28,10 @@ function App() {
     return stored ? JSON.parse(stored) as SesionJugador : null
   })
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [loginError, setLoginError] = useState('')
+  const [authMessage, setAuthMessage] = useState('')
   const [selectedCarton, setSelectedCarton] = useState<Carton | null>(null)
   const [available, setAvailable] = useState<Carton[]>([])
   const [choosing, setChoosing] = useState(false)
@@ -42,6 +45,7 @@ function App() {
   const login = async (event: React.FormEvent) => {
     event.preventDefault()
     setLoginError('')
+    setAuthMessage('')
     const response = await api.post<{ id: number; nombre: string; token: string }>('/api/Auth/login', { nombre: name })
     if (!response.success || !response.data) {
       setLoginError(response.message)
@@ -53,6 +57,23 @@ function App() {
     setSession(nextSession)
     setChoosing(true)
     await loadAvailable()
+  }
+
+  const register = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setLoginError('')
+    setAuthMessage('')
+    const response = await api.post<{ id: number; nombre: string; email: string }>(
+      '/api/Jugadores/crear-jugador',
+      { id: 0, nombre: name, email },
+    )
+    if (!response.success) {
+      setLoginError(response.message)
+      return
+    }
+    setAuthMode('login')
+    setEmail('')
+    setAuthMessage('Jugador registrado. Ya puedes ingresar.')
   }
 
   const reserve = async (carton: Carton) => {
@@ -85,7 +106,7 @@ function App() {
   if (!session) {
     return (
       <main className="login-screen">
-        <form className="login-panel" onSubmit={login}>
+        <form className="login-panel" onSubmit={authMode === 'login' ? login : register}>
           <div className="family-mark">JC</div>
           <p className="eyebrow">Bingo familiar</p>
           <h1>Jacome Castro</h1>
@@ -93,8 +114,29 @@ function App() {
             Nombre
             <input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
           </label>
+          {authMode === 'register' && (
+            <label>
+              Email
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            </label>
+          )}
           {loginError && <p className="feedback error">{loginError}</p>}
-          <button className="primary-button" type="submit">Ingresar</button>
+          {authMessage && <p className="feedback">{authMessage}</p>}
+          <button className="primary-button" type="submit">
+            {authMode === 'login' ? 'Ingresar' : 'Registrar'}
+          </button>
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => {
+              setLoginError('')
+              setAuthMessage('')
+              setEmail('')
+              setAuthMode((current) => current === 'login' ? 'register' : 'login')
+            }}
+          >
+            {authMode === 'login' ? 'Registrar jugador' : 'Volver a ingresar'}
+          </button>
         </form>
       </main>
     )
