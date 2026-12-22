@@ -126,6 +126,7 @@ th { color: #9da8c9; font-size: 12px; text-transform: uppercase; letter-spacing:
 .selection-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 .donate-gift-button { border: 0; border-radius: 14px; padding: 12px 18px; color: #351400; font-weight: 900;
   background: linear-gradient(135deg,#ffd96a,#ff9f43); box-shadow: 0 10px 24px rgba(255,159,67,.34); animation: gift-glow 1.8s ease-in-out infinite alternate; }
+.donate-gift-nav { background: linear-gradient(135deg,#ffd96a,#ff9f43) !important; color: #351400 !important; font-weight: 900; }
 @keyframes gift-glow { from { transform: scale(1); } to { transform: scale(1.035); box-shadow: 0 12px 30px rgba(255,207,88,.48); } }
 .donation-panel { max-width: 520px; margin-top: 16px; padding: 20px; }
 .donation-panel form { display: grid; gap: 12px; }

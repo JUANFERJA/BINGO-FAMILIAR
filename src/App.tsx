@@ -290,10 +290,30 @@ function App() {
           <button className={section === 'jugadores' ? 'active' : ''} onClick={() => setSection('jugadores')}>Jugadores</button>
           <button className={section === 'premios' ? 'active' : ''} onClick={() => setSection('premios')}>Premios</button>
           <button onClick={() => { setChoosing(true); void loadAvailable() }}>Cambiar cartón</button>
+          <button className="donate-gift-nav" onClick={() => setDonationOpen(true)}>🎁 Donar regalo</button>
           <button onClick={logout}>Salir</button>
         </nav>
       </header>
       <main>
+        {donationOpen && (
+          <div className="donation-panel panel">
+            <h3>Donar un regalo</h3>
+            <form onSubmit={donateGift}>
+              <label>
+                Regalo
+                <input value={giftName} onChange={(event) => setGiftName(event.target.value)} required />
+              </label>
+              <label>
+                Nombre de quien dona
+                <input value={donorName} onChange={(event) => setDonorName(event.target.value)} required />
+              </label>
+              <div className="form-actions">
+                <button className="primary-button" type="submit">Agregar regalo</button>
+                <button className="secondary-button" type="button" onClick={() => setDonationOpen(false)}>Cancelar</button>
+              </div>
+            </form>
+          </div>
+        )}
         {section === 'game' && <BingoModule carton={selectedCarton} playerName={session.nombre} isPresenter={isPresenter} />}
         {section === 'jugadores' && <MaintenanceModule kind="jugadores" />}
         {section === 'premios' && <MaintenanceModule kind="premios" />}
