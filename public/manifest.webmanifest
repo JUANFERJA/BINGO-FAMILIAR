@@ -1,0 +1,17 @@
+{
+  "name": "Familia Jacome Castro - Bingo",
+  "short_name": "Bingo JC",
+  "description": "Bingo familiar de la Familia Jacome Castro",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#12152d",
+  "theme_color": "#6757ed",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
