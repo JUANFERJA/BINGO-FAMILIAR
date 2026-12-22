@@ -1,5 +1,4 @@
 [build]
-base = "bingo-familiar-web"
 command = "npm ci && npm run build"
 publish = "dist"
 
