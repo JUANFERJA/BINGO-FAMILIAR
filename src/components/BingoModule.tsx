@@ -84,6 +84,13 @@ export function BingoModule({ carton, playerName }: BingoModuleProps) {
       oscillator.stop(context.currentTime + start + 0.14)
     })
     window.setTimeout(() => void context.close(), 1100)
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+        const chant = new SpeechSynthesisUtterance('B I N G O. Bingo was his name-o!')
+        chant.lang = 'en-US'
+        chant.rate = 0.85
+        window.setTimeout(() => window.speechSynthesis.speak(chant), 850)
+      }
   }, [])
 
   const animateCalledNumber = useCallback((number: number) => {
