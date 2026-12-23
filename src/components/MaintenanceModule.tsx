@@ -19,6 +19,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
   const [premios, setPremios] = useState<Premio[]>([])
   const [nombre, setNombre] = useState('')
   const [email, setEmail] = useState('')
+  const [rol, setRol] = useState('Jugador')
   const [orden, setOrden] = useState(1)
   const [donadoPor, setDonadoPor] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -72,6 +73,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
   const reset = () => {
     setNombre('')
     setEmail('')
+    setRol('Jugador')
     setOrden(1)
     setDonadoPor('')
     setEditingId(null)
@@ -84,7 +86,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
     setErrors(undefined)
     const response = isPlayers
       ? editingId
-        ? await api.put<Jugador>('/api/Jugadores/actualizar-jugador', { id: editingId, nombre, email: email || '', rol: 'Jugador' })
+        ? await api.put<Jugador>('/api/Jugadores/actualizar-jugador', { id: editingId, nombre, email: email || '', rol })
         : await api.post<Jugador>('/api/Jugadores/crear-jugador', { id: 0, nombre, email: '', rol: 'Jugador' })
       : editingId
         ? await api.put<Premio>('/api/Premios/actualizar-premio', { id: editingId, nombre, orden, donadoPor })
@@ -104,6 +106,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
     setEditingId(jugador.id)
     setNombre(jugador.nombre)
     setEmail(jugador.email)
+    setRol(jugador.rol || 'Jugador')
   }
 
   const editPrize = (premio: Premio) => {
@@ -143,6 +146,15 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
             Nombre
             <input value={nombre} onChange={(event) => setNombre(event.target.value)} required />
           </label>
+          {isPlayers && (
+            <label>
+              Rol
+              <select value={rol} onChange={(event) => setRol(event.target.value)}>
+                <option value="Jugador">Jugador</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </label>
+          )}
           {!isPlayers && (
             <>
               <label>
@@ -169,7 +181,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
                 <thead>
                   <tr>
                     <th>Nombre</th>
-                    <th>{isPlayers ? 'Email' : 'Orden / Donado por'}</th>
+                    <th>{isPlayers ? 'Rol' : 'Orden / Donado por'}</th>
                     <th>Acciones</th>
                   </tr>
                 </thead>
@@ -177,7 +189,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
                   {(isPlayers ? jugadores : premios).map((item) => (
                     <tr key={item.id}>
                       <td>{item.nombre}</td>
-                      <td>{isPlayers ? (item as Jugador).email : `${(item as Premio).orden} — ${(item as Premio).donadoPor}`}</td>
+                      <td>{isPlayers ? (item as Jugador).rol || 'Jugador' : `${(item as Premio).orden} — ${(item as Premio).donadoPor}`}</td>
                       <td>
                         <button className="text-button" onClick={() => isPlayers ? editPlayer(item as Jugador) : editPrize(item as Premio)}>Editar</button>
                         <button className="text-button danger" onClick={() => void remove(item.id)}>Eliminar</button>
