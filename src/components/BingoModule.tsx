@@ -1,4 +1,5 @@
 import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr'
+import { jsPDF } from 'jspdf'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_BASE_URL, api } from '../api'
 import type { Carton, Premio, PremioAsignado } from '../types'
@@ -221,10 +222,62 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     }
   }
 
-  const finishAndNotify = async () => {
-    if (!window.confirm('¿Finalizar el juego y enviar los correos a los ganadores?')) return
-    const response = await api.post<boolean>('/api/Notificaciones/finalizar-juego', {})
-    setMessage(response.message)
+  const downloadWinnersPdf = () => {
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+    pdf.setFillColor(21, 92, 50)
+    pdf.rect(0, 0, 210, 38, 'F')
+    pdf.setTextColor(255, 255, 255)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(20)
+    pdf.text('FAMILIA JACOME CASTRO', 105, 16, { align: 'center' })
+    pdf.setFontSize(13)
+    pdf.text('Lista navidena de ganadores', 105, 27, { align: 'center' })
+    pdf.setTextColor(30, 45, 35)
+    pdf.setFontSize(12)
+
+    let y = 52
+    pdf.setFillColor(255, 241, 191)
+    pdf.roundedRect(18, 42, 174, 18, 3, 3, 'F')
+    pdf.setFont('helvetica', 'bold')
+    pdf.text('Jugador', 24, 53)
+    pdf.text('Premio', 85, 53)
+    pdf.text('Logro', 163, 53)
+    pdf.setFont('helvetica', 'normal')
+
+    if (assignments.length === 0) {
+      pdf.text('No hubo premios asignados.', 24, y + 18)
+    } else {
+      assignments.forEach((assignment, index) => {
+        if (y > 245) {
+          pdf.addPage()
+          y = 24
+        }
+        if (index % 2 === 0) {
+          pdf.setFillColor(244, 250, 246)
+          pdf.rect(18, y - 7, 174, 12, 'F')
+        }
+        pdf.text(assignment.jugadorNombre, 24, y)
+        pdf.text(assignment.premioNombre.slice(0, 30), 85, y)
+        pdf.text(assignment.tipoLogro === 'bingo' ? 'Bingo' : 'Linea', 163, y)
+        y += 15
+      })
+    }
+
+    pdf.setFillColor(185, 28, 50)
+    pdf.rect(0, 279, 210, 18, 'F')
+    pdf.setTextColor(255, 255, 255)
+    pdf.setFontSize(11)
+    pdf.text('Feliz Navidad - Familia Jacome Castro', 105, 290, { align: 'center' })
+    pdf.save(`ganadores-bingo-${new Date().toISOString().slice(0, 10)}.pdf`)
+  }
+
+  const finishGame = async () => {
+    if (!window.confirm('¿Finalizar el juego, descargar el PDF y reiniciar datos?')) return
+    downloadWinnersPdf()
+    const response = await api.post<boolean>('/api/Notificaciones/finalizar-reiniciar', {})
+    setMessage(response.success
+      ? 'PDF descargado y juego reiniciado.'
+      : response.message)
   }
 
   const assignedPrizeIds = new Set(assignments.map((assignment) => assignment.premioId))
@@ -250,8 +303,8 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
             <button className="secondary-button" type="button" onClick={() => void resetPremios()}>
               Reiniciar premios
             </button>
-            <button className="secondary-button" type="button" onClick={() => void finishAndNotify()}>
-              Finalizar juego y notificar ganadores
+            <button className="secondary-button" type="button" onClick={() => void finishGame()}>
+              Finalizar juego y descargar PDF
             </button>
           </>
         )}
