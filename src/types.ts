@@ -18,6 +18,7 @@ export interface PremioAsignado {
   premioId: number
   premioNombre: string
   tipoLogro: string
+  detalleLogro: string
   fechaAsignacion: string
 }
 

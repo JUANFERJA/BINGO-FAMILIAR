@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_BASE_URL, api } from '../api'
 import type { Carton, Premio, PremioAsignado } from '../types'
+import marcoNavideno from '../assets/images/marco_navideño.png'
 
 interface Card {
   playerId: number
@@ -35,6 +36,23 @@ function hasLine(card: Card) {
   return false
 }
 
+function lineDetails(card: Card) {
+  const details: string[] = []
+  card.numbers.forEach((row, index) => {
+    if (row.every((number) => card.marked.includes(number)))
+      details.push(`Linea ${index + 1}`)
+  })
+  columns.forEach((column, index) => {
+    if (card.numbers.every((row) => card.marked.includes(row[index])))
+      details.push(`Linea ${column.letter}`)
+  })
+  if (card.numbers.every((row, index) => card.marked.includes(row[index])))
+    details.push('Linea diagonal izquierda')
+  if (card.numbers.every((row, index) => card.marked.includes(row[4 - index])))
+    details.push('Linea diagonal derecha')
+  return details
+}
+
 interface BingoModuleProps {
   carton: Carton
   playerName: string
@@ -47,6 +65,7 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
   const [called, setCalled] = useState<number[]>([])
   const [currentNumber, setCurrentNumber] = useState<number | null>(null)
   const [claim, setClaim] = useState<'linea' | 'bingo' | null>(null)
+  const [claimDetail, setClaimDetail] = useState('')
   const [confirmedPlayerIds, setConfirmedPlayerIds] = useState<number[]>([])
   const [selectedPrize, setSelectedPrize] = useState('')
   const [assignments, setAssignments] = useState<PremioAsignado[]>([])
@@ -161,14 +180,15 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
   }
 
   const verify = (type: 'linea' | 'bingo') => {
-    const winners = cards.filter((card) =>
-      type === 'bingo'
-        ? card.numbers.flat().every((number) => card.marked.includes(number))
-        : hasLine(card),
-    )
+    const winners = cards.filter((card) => type === 'bingo'
+      ? card.numbers.flat().every((number) => card.marked.includes(number))
+      : hasLine(card))
     if (winners.length) {
       setClaim(type)
       setConfirmedPlayerIds(winners.map((card) => card.playerId))
+      setClaimDetail(type === 'bingo'
+        ? 'Bingo completo'
+        : [...new Set(winners.flatMap(lineDetails))].join(' / '))
       setMessage(`${type === 'bingo' ? 'Bingo' : 'Línea'} confirmado por el sistema.`)
     } else {
       setClaim(null)
@@ -191,6 +211,7 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
       jugadorId: playerId,
       premioId: Number(selectedPrize),
       tipoLogro: claim,
+      detalleLogro: claimDetail,
     })
     if (!response.success || !response.data) {
       setMessage(response.message)
@@ -222,58 +243,54 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     }
   }
 
-  const downloadWinnersPdf = () => {
+  const imageToDataUrl = async (url: string) => {
+    const response = await fetch(url)
+    const blob = await response.blob()
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  const downloadWinnersPdf = async () => {
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-    pdf.setFillColor(21, 92, 50)
-    pdf.rect(0, 0, 210, 38, 'F')
-    pdf.setTextColor(255, 255, 255)
-    pdf.setFont('helvetica', 'bold')
-    pdf.setFontSize(20)
-    pdf.text('FAMILIA JACOME CASTRO', 105, 16, { align: 'center' })
-    pdf.setFontSize(13)
-    pdf.text('Lista navidena de ganadores', 105, 27, { align: 'center' })
+    const frame = await imageToDataUrl(marcoNavideno)
+    pdf.addImage(frame, 'PNG', 6, 0, 198, 297)
     pdf.setTextColor(30, 45, 35)
-    pdf.setFontSize(12)
-
-    let y = 52
-    pdf.setFillColor(255, 241, 191)
-    pdf.roundedRect(18, 42, 174, 18, 3, 3, 'F')
     pdf.setFont('helvetica', 'bold')
-    pdf.text('Jugador', 24, 53)
-    pdf.text('Premio', 85, 53)
-    pdf.text('Logro', 163, 53)
-    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(17)
+    pdf.text('Bingo de la Familia Jacome Castro', 105, 50, { align: 'center' })
+    pdf.setFontSize(12)
+    pdf.text('Ganadores', 105, 61, { align: 'center' })
 
+    let y = 72
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(10)
     if (assignments.length === 0) {
-      pdf.text('No hubo premios asignados.', 24, y + 18)
+      pdf.text('No hubo premios asignados.', 105, y, { align: 'center' })
     } else {
-      assignments.forEach((assignment, index) => {
-        if (y > 245) {
+      assignments.forEach((assignment) => {
+        if (y > 235) {
           pdf.addPage()
-          y = 24
+          pdf.addImage(frame, 'PNG', 6, 0, 198, 297)
+          y = 72
         }
-        if (index % 2 === 0) {
-          pdf.setFillColor(244, 250, 246)
-          pdf.rect(18, y - 7, 174, 12, 'F')
-        }
+        pdf.setFont('helvetica', 'bold')
         pdf.text(assignment.jugadorNombre, 24, y)
-        pdf.text(assignment.premioNombre.slice(0, 30), 85, y)
-        pdf.text(assignment.tipoLogro === 'bingo' ? 'Bingo' : 'Linea', 163, y)
+        pdf.setFont('helvetica', 'normal')
+        pdf.text(assignment.premioNombre.slice(0, 28), 72, y)
+        pdf.text(assignment.detalleLogro || (assignment.tipoLogro === 'bingo' ? 'Bingo completo' : 'Linea'), 24, y + 5)
         y += 15
       })
     }
-
-    pdf.setFillColor(185, 28, 50)
-    pdf.rect(0, 279, 210, 18, 'F')
-    pdf.setTextColor(255, 255, 255)
-    pdf.setFontSize(11)
-    pdf.text('Feliz Navidad - Familia Jacome Castro', 105, 290, { align: 'center' })
     pdf.save(`ganadores-bingo-${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
   const finishGame = async () => {
     if (!window.confirm('¿Finalizar el juego, descargar el PDF y reiniciar datos?')) return
-    downloadWinnersPdf()
+    await downloadWinnersPdf()
     const response = await api.post<boolean>('/api/Notificaciones/finalizar-reiniciar', {})
     if (response.success) {
       localStorage.removeItem('bingo-token')
