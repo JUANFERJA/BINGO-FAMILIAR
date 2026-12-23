@@ -84,8 +84,8 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
     setErrors(undefined)
     const response = isPlayers
       ? editingId
-        ? await api.put<Jugador>('/api/Jugadores/actualizar-jugador', { id: editingId, nombre, email })
-        : await api.post<Jugador>('/api/Jugadores/crear-jugador', { id: 0, nombre, email })
+        ? await api.put<Jugador>('/api/Jugadores/actualizar-jugador', { id: editingId, nombre, email: email || '', rol: 'Jugador' })
+        : await api.post<Jugador>('/api/Jugadores/crear-jugador', { id: 0, nombre, email: '', rol: 'Jugador' })
       : editingId
         ? await api.put<Premio>('/api/Premios/actualizar-premio', { id: editingId, nombre, orden, donadoPor })
         : await api.post<Premio>('/api/Premios/crear-premio', { id: 0, nombre, orden, donadoPor })
@@ -143,12 +143,7 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
             Nombre
             <input value={nombre} onChange={(event) => setNombre(event.target.value)} required />
           </label>
-          {isPlayers ? (
-            <label>
-              Email
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            </label>
-          ) : (
+          {!isPlayers && (
             <>
               <label>
                 Orden

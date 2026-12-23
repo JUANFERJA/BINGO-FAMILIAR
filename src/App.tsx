@@ -9,6 +9,7 @@ import type { Carton, Premio } from './types'
 interface SesionJugador {
   id: number
   nombre: string
+  rol: string
   token: string
 }
 
@@ -29,7 +30,6 @@ function App() {
     return stored ? JSON.parse(stored) as SesionJugador : null
   })
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [loginError, setLoginError] = useState('')
   const [authMessage, setAuthMessage] = useState('')
@@ -37,11 +37,11 @@ function App() {
   const [available, setAvailable] = useState<Carton[]>([])
   const [choosing, setChoosing] = useState(false)
   const [section, setSection] = useState<Section>('game')
-  const [isPresenter, setIsPresenter] = useState(false)
   const [donationOpen, setDonationOpen] = useState(false)
   const [giftName, setGiftName] = useState('')
   const [donorName, setDonorName] = useState('')
   const appConnectionRef = useRef<HubConnection | null>(null)
+  const isAdmin = session?.rol === 'Admin'
 
   const loadAvailable = async () => {
     const response = await api.get<Carton[]>('/api/Cartones')
@@ -59,9 +59,6 @@ function App() {
       .build()
     appConnectionRef.current = connection
 
-    connection.on('PresenterChanged', (presenterConnectionId: string | null) => {
-      setIsPresenter(presenterConnectionId === connection.connectionId)
-    })
     connection.on('CartonChanged', (cartonId: number, disponible: boolean) => {
       setAvailable((current) => current.map((carton) =>
         carton.id === cartonId ? { ...carton, disponible } : carton))
@@ -94,7 +91,7 @@ function App() {
     event.preventDefault()
     setLoginError('')
     setAuthMessage('')
-    const response = await api.post<{ id: number; nombre: string; token: string }>('/api/Auth/login', { nombre: name })
+    const response = await api.post<{ id: number; nombre: string; rol: string; token: string }>('/api/Auth/login', { nombre: name })
     if (!response.success || !response.data) {
       setLoginError(response.message)
       return
@@ -111,16 +108,15 @@ function App() {
     event.preventDefault()
     setLoginError('')
     setAuthMessage('')
-    const response = await api.post<{ id: number; nombre: string; email: string }>(
+    const response = await api.post<{ id: number; nombre: string }>(
       '/api/Jugadores/crear-jugador',
-      { id: 0, nombre: name, email },
+      { id: 0, nombre: name, email: '', rol: 'Jugador' },
     )
     if (!response.success) {
       setLoginError(response.message)
       return
     }
     setAuthMode('login')
-    setEmail('')
     setAuthMessage('Jugador registrado. Ya puedes ingresar.')
   }
 
@@ -184,12 +180,6 @@ function App() {
             Nombre
             <input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
           </label>
-          {authMode === 'register' && (
-            <label>
-              Email
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            </label>
-          )}
           {loginError && <p className="feedback error">{loginError}</p>}
           {authMessage && <p className="feedback">{authMessage}</p>}
           <button className="primary-button" type="submit">
@@ -201,7 +191,6 @@ function App() {
             onClick={() => {
               setLoginError('')
               setAuthMessage('')
-              setEmail('')
               setAuthMode((current) => current === 'login' ? 'register' : 'login')
             }}
           >
@@ -227,7 +216,7 @@ function App() {
           {loginError && <p className="feedback error">{loginError}</p>}
           {authMessage && <p className="feedback">{authMessage}</p>}
           <div className="selection-actions">
-            {isPresenter && (
+            {isAdmin && (
               <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
                 Reiniciar todos los cartones
               </button>
@@ -314,7 +303,7 @@ function App() {
             </form>
           </div>
         )}
-        {section === 'game' && <BingoModule carton={selectedCarton} playerName={session.nombre} isPresenter={isPresenter} />}
+        {section === 'game' && <BingoModule carton={selectedCarton} playerName={session.nombre} isPresenter={isAdmin} />}
         {section === 'jugadores' && <MaintenanceModule kind="jugadores" />}
         {section === 'premios' && <MaintenanceModule kind="premios" />}
       </main>
