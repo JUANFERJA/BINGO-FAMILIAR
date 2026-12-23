@@ -123,6 +123,13 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     connection.on('NumberCalled', (number: number) => {
       animateCalledNumber(number)
     })
+    connection.on('BolilleroReset', () => {
+      setCalled([])
+      setCurrentNumber(null)
+      setSpinningNumber(null)
+      setIsDrawing(false)
+      setMessage('El bolillero fue reiniciado.')
+    })
     void connection.start().catch(() => {
       setMessage('No se pudo conectar al servicio de sincronización.')
     })
@@ -243,6 +250,17 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     }
   }
 
+  const resetBolillero = async () => {
+    try {
+      await connectionRef.current?.invoke('ResetBolillero')
+      setCalled([])
+      setCurrentNumber(null)
+      setMessage('El bolillero fue reiniciado.')
+    } catch {
+      setMessage('Solo el administrador puede reiniciar el bolillero.')
+    }
+  }
+
   const imageToDataUrl = async (url: string) => {
     const response = await fetch(url)
     const blob = await response.blob()
@@ -315,10 +333,13 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
           <strong>{isDrawing ? (spinningNumber ?? '--') : (currentNumber ?? '--')}</strong>
         </div>
         <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
-          {isPresenter ? 'Cantar número' : 'Solo el presentador canta'}
+          {isPresenter ? 'Sortear número' : 'Solo el administrador puede sortear'}
         </button>
         {isPresenter && (
           <>
+            <button className="secondary-button" type="button" onClick={() => void resetBolillero()}>
+              Reiniciar bolillero
+            </button>
             <button className="secondary-button" type="button" onClick={() => void resetCartones()}>
               Reiniciar cartones
             </button>
