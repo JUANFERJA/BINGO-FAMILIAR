@@ -275,9 +275,14 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     if (!window.confirm('¿Finalizar el juego, descargar el PDF y reiniciar datos?')) return
     downloadWinnersPdf()
     const response = await api.post<boolean>('/api/Notificaciones/finalizar-reiniciar', {})
-    setMessage(response.success
-      ? 'PDF descargado y juego reiniciado.'
-      : response.message)
+    if (response.success) {
+      localStorage.removeItem('bingo-token')
+      localStorage.removeItem('bingo-session')
+      setMessage('PDF descargado y juego reiniciado.')
+      window.setTimeout(() => window.location.reload(), 500)
+    } else {
+      setMessage(response.message)
+    }
   }
 
   const assignedPrizeIds = new Set(assignments.map((assignment) => assignment.premioId))
