@@ -73,6 +73,7 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
   const [message, setMessage] = useState('')
   const [isDrawing, setIsDrawing] = useState(false)
   const [spinningNumber, setSpinningNumber] = useState<number | null>(null)
+  const [manualNumber, setManualNumber] = useState('')
   const connectionRef = useRef<HubConnection | null>(null)
   const spinIntervalRef = useRef<number | null>(null)
   const spinTimeoutRef = useRef<number | null>(null)
@@ -168,6 +169,23 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
     const number = randomItem(available)
     void connectionRef.current?.invoke('CallNumber', number).catch(() => {
       setMessage('No se pudo enviar el número cantado.')
+    })
+  }
+
+  const sendManualNumber = () => {
+    const number = Number(manualNumber)
+    if (!Number.isInteger(number) || number < 1 || number > 75) {
+      setMessage('Ingresa un número válido entre 1 y 75.')
+      return
+    }
+    if (called.includes(number)) {
+      setMessage(`El número ${number} ya fue cantado.`)
+      return
+    }
+    void connectionRef.current?.invoke('CallNumber', number).then(() => {
+      setManualNumber('')
+    }).catch(() => {
+      setMessage('No se pudo enviar el número manual.')
     })
   }
 
@@ -354,9 +372,33 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
           <span>Último número</span>
           <strong>{isDrawing ? (spinningNumber ?? '--') : (currentNumber ?? '--')}</strong>
         </div>
-        <button className="draw-button" onClick={drawNumber} disabled={!isPresenter || isDrawing}>
-          {isPresenter ? 'Sortear número' : 'Solo el administrador puede sortear'}
-        </button>
+        {isPresenter ? (
+          <>
+            <button className="draw-button" onClick={drawNumber} disabled={isDrawing}>
+              Sortear número automático
+            </button>
+            <div className="manual-number-panel">
+              <label htmlFor="manual-number">Número cantado manualmente</label>
+              <div className="manual-number-actions">
+                <input
+                  id="manual-number"
+                  type="number"
+                  min="1"
+                  max="75"
+                  value={manualNumber}
+                  onChange={(event) => setManualNumber(event.target.value)}
+                />
+                <button type="button" onClick={sendManualNumber} disabled={isDrawing || !manualNumber}>
+                  Enviar número
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <button className="draw-button" disabled>
+            Solo el administrador puede sortear
+          </button>
+        )}
         {isPresenter && (
           <>
             <button className="secondary-button" type="button" onClick={() => void resetBolillero()}>

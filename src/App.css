@@ -65,6 +65,11 @@ main { padding: 28px clamp(14px, 4vw, 64px) 48px; }
 
 .draw-button { width: 100%; background: linear-gradient(135deg, #ef4b92, #ff7a59); }
 .draw-button:disabled { opacity: .55; cursor: not-allowed; }
+.manual-number-panel { display: grid; gap: 7px; margin-top: 10px; color: #aeb6d3; font-size: 12px; }
+.manual-number-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.manual-number-actions input { min-width: 0; border: 1px solid #414767; border-radius: 10px; background: #0d1023; color: white; padding: 9px; }
+.manual-number-actions button { border: 0; border-radius: 10px; background: #ffcf58; color: #151726; font-weight: 800; padding: 9px 12px; }
+.manual-number-actions button:disabled { opacity: .55; cursor: not-allowed; }
 .called-list { margin-top: 16px; color: #9da8c9; font-size: 12px; }
 .called-list div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .called-list b { width: 27px; height: 27px; display: grid; place-items: center; background: #25294a; color: white; border-radius: 50%; }
