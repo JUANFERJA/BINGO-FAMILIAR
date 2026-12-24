@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Swal from 'sweetalert2'
 import { api } from '../api'
 import type { FieldError, Jugador, Premio } from '../types'
 
@@ -117,16 +118,38 @@ export function MaintenanceModule({ kind }: MaintenanceModuleProps) {
   }
 
   const remove = async (id: number) => {
-    if (!window.confirm('¿Eliminar este registro?')) return
+    const result = await Swal.fire({
+      title: '¿Eliminar este registro?',
+      text: isPlayers ? 'El jugador será eliminado.' : 'El premio será eliminado.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d33',
+    })
+    if (!result.isConfirmed) return
+
     const response = isPlayers
       ? await api.delete<boolean>('/api/Jugadores/eliminar-jugador', { id })
       : await api.delete<boolean>('/api/Premios/eliminar-premio', { id })
     if (response.success) {
       setMessage(response.message)
       await load()
+      await Swal.fire({
+        icon: 'success',
+        title: 'Eliminado',
+        text: response.message,
+        confirmButtonColor: '#6757ed',
+      })
     } else {
       setErrors(response.errors)
       setMessage(response.message)
+      await Swal.fire({
+        icon: 'error',
+        title: 'No se pudo eliminar',
+        text: response.message,
+        confirmButtonColor: '#6757ed',
+      })
     }
   }
 

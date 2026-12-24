@@ -1,6 +1,7 @@
 import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr'
 import { jsPDF } from 'jspdf'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Swal from 'sweetalert2'
 import { API_BASE_URL, api } from '../api'
 import type { Carton, Premio, PremioAsignado } from '../types'
 import marcoNavideno from '../assets/images/marco_navideño.png'
@@ -307,16 +308,37 @@ export function BingoModule({ carton, playerName, isPresenter }: BingoModuleProp
   }
 
   const finishGame = async () => {
-    if (!window.confirm('¿Finalizar el juego, descargar el PDF y reiniciar datos?')) return
+    const result = await Swal.fire({
+      title: '¿Finalizar el juego?',
+      text: 'Se descargará el PDF y se reiniciarán los datos del juego.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, finalizar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d33',
+    })
+    if (!result.isConfirmed) return
+
     await downloadWinnersPdf()
     const response = await api.post<boolean>('/api/Notificaciones/finalizar-reiniciar', {})
     if (response.success) {
       localStorage.removeItem('bingo-token')
       localStorage.removeItem('bingo-session')
-      setMessage('PDF descargado y juego reiniciado.')
-      window.setTimeout(() => window.location.reload(), 500)
+      await Swal.fire({
+        icon: 'success',
+        title: 'Juego finalizado',
+        text: 'PDF descargado y juego reiniciado.',
+        confirmButtonColor: '#6757ed',
+      })
+      window.location.reload()
     } else {
       setMessage(response.message)
+      await Swal.fire({
+        icon: 'error',
+        title: 'No se pudo finalizar',
+        text: response.message,
+        confirmButtonColor: '#6757ed',
+      })
     }
   }
 
