@@ -45,11 +45,32 @@ function App() {
 
   const loadAvailable = async () => {
     const response = await api.get<Carton[]>('/api/Cartones')
-    if (response.success) setAvailable(response.data ?? [])
+    const cartones = response.success ? (response.data ?? []) : []
+    setAvailable(cartones)
+    return cartones
+  }
+
+  const restorePlayerCarton = async (jugadorId: number) => {
+    const cartones = await loadAvailable()
+    const assignedCarton = cartones.find((carton) =>
+      !carton.disponible && carton.jugadorId === jugadorId)
+    setSelectedCarton(assignedCarton ?? null)
+    setChoosing(!assignedCarton)
+    return assignedCarton ?? null
   }
 
   useEffect(() => {
     if (!session) return
+
+    void (async () => {
+      const response = await api.get<Carton[]>('/api/Cartones')
+      const cartones = response.success ? (response.data ?? []) : []
+      const assignedCarton = cartones.find((carton) =>
+        !carton.disponible && carton.jugadorId === session.id)
+      setAvailable(cartones)
+      setSelectedCarton(assignedCarton ?? null)
+      setChoosing(!assignedCarton)
+    })()
 
     const connection = new HubConnectionBuilder()
       .withUrl(`${API_BASE_URL}/api/notificationHub`, {
@@ -100,8 +121,7 @@ function App() {
     localStorage.setItem('bingo-token', nextSession.token)
     localStorage.setItem('bingo-session', JSON.stringify(nextSession))
     setSession(nextSession)
-    setChoosing(true)
-    await loadAvailable()
+    await restorePlayerCarton(nextSession.id)
   }
 
   const register = async (event: React.FormEvent) => {
