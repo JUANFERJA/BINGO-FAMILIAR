@@ -2,6 +2,7 @@ import { HubConnectionBuilder, type HubConnection } from '@microsoft/signalr'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import './App.css'
 import { API_BASE_URL, api } from './api'
+import Swal from 'sweetalert2'
 import { BingoModule } from './components/BingoModule'
 import { MaintenanceModule } from './components/MaintenanceModule'
 import type { Carton, Premio } from './types'
@@ -137,7 +138,14 @@ function App() {
       return
     }
     setAuthMode('login')
-    setAuthMessage('Jugador registrado. Ya puedes ingresar.')
+    setAuthMessage('')
+    await Swal.fire({
+      icon: 'success',
+      title: 'Usuario registrado',
+      text: 'Tu registro fue exitoso. Ya puedes ingresar.',
+      confirmButtonText: 'Ingresar',
+      confirmButtonColor: '#6757ed',
+    })
   }
 
   const donateGift = async (event: FormEvent) => {
